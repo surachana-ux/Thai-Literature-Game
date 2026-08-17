@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>เกมตะลุยโลกวรรณคดีไทย</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:"Tahoma","Noto Sans Thai",sans-serif;background:linear-gradient(135deg,#fff4d6,#f8d7ff);color:#34243d;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.card{width:min(900px,100%);background:#fff;border-radius:28px;padding:30px;box-shadow:0 15px 45px #5b3a6a30}
+h1{text-align:center;color:#713b7d;margin:5px 0 10px;font-size:clamp(28px,5vw,46px)}
+.subtitle{text-align:center;margin-bottom:25px;color:#66536c}
+.screen{text-align:center}.hidden{display:none}
+button{border:0;border-radius:16px;padding:14px 22px;font-size:18px;font-weight:700;cursor:pointer;transition:.2s}
+button:hover{transform:translateY(-2px);filter:brightness(1.04)}
+.start{background:#713b7d;color:white;margin:8px}
+.choice{display:block;width:100%;text-align:left;margin:12px 0;background:#f5ecf8;color:#3f2d47;border:2px solid transparent}
+.choice:hover{border-color:#a66db2}.choice.correct{background:#d9f6df;border-color:#42a85b}.choice.wrong{background:#ffe0e0;border-color:#dc5b5b}
+.top{display:flex;justify-content:space-between;gap:10px;margin-bottom:18px;font-weight:700}.bar{height:12px;background:#eee1f1;border-radius:99px;overflow:hidden}.fill{height:100%;background:#9b5aaa;width:0%;transition:.3s}
+.question{font-size:25px;font-weight:700;margin:25px 0 20px;line-height:1.5}
+.feedback{min-height:28px;font-weight:700;margin:12px}
+.next{background:#9b5aaa;color:#fff;margin-top:8px}.restart{background:#713b7d;color:#fff}
+.score{font-size:58px;font-weight:800;color:#9b5aaa;margin:10px}
+.badge{display:inline-block;padding:8px 15px;border-radius:99px;background:#fff0b8;margin:8px;font-weight:700}
+.small{font-size:14px;color:#77677c;margin-top:20px}
+</style>
+</head>
+<body>
+<div class="card">
+  <div id="startScreen" class="screen">
+    <h1>📚 ตะลุยโลกวรรณคดีไทย</h1>
+    <p class="subtitle">เกมตอบคำถามวรรณคดีไทย สำหรับนักเรียนระดับมัธยมศึกษา</p>
+    <div>
+      <span class="badge">10 ข้อ</span>
+      <span class="badge">ข้อละ 10 คะแนน</span>
+      <span class="badge">เล่นง่าย สนุก ได้ความรู้</span>
+    </div>
+    <p>ทดสอบความรู้เรื่องตัวละคร เนื้อเรื่อง และข้อคิดจากวรรณคดีไทย</p>
+    <button class="start" onclick="startGame()">▶ เริ่มเกม</button>
+    <p class="small">เปิดไฟล์นี้ด้วยเว็บเบราว์เซอร์ เช่น Chrome หรือ Edge</p>
+  </div>
+
+  <div id="gameScreen" class="hidden">
+    <div class="top"><span id="count">ข้อ 1/10</span><span id="score">คะแนน 0</span></div>
+    <div class="bar"><div id="fill" class="fill"></div></div>
+    <div id="question" class="question"></div>
+    <div id="choices"></div>
+    <div id="feedback" class="feedback"></div>
+    <button id="nextBtn" class="next hidden" onclick="nextQuestion()">ข้อถัดไป ➜</button>
+  </div>
+
+  <div id="endScreen" class="screen hidden">
+    <h1>🎉 จบเกมแล้ว!</h1>
+    <div class="score" id="finalScore">0</div>
+    <p id="resultText"></p>
+    <button class="restart" onclick="startGame()">🔄 เล่นอีกครั้ง</button>
+  </div>
+</div>
+
+<script>
+const questions=[
+{q:"ใครเป็นตัวเอกของเรื่อง “พระอภัยมณี”?",a:["พระอภัยมณี","สังข์ทอง","ไกรทอง","ขุนแผน"],c:0},
+{q:"อาวุธวิเศษของพระอภัยมณีคืออะไร?",a:["ดาบ","ปี่","ธนู","หอก"],c:1},
+{q:"ใครเป็นผู้ลักพาตัวพระอภัยมณีไปอยู่ในถ้ำ?",a:["นางวันทอง","นางผีเสื้อสมุทร","นางละเวง","นางจันทร์"],c:1},
+{q:"เรื่อง “สังข์ทอง” มีตัวเอกเป็นใคร?",a:["เจ้าเงาะ","ขุนแผน","พระลอ","พระอภัยมณี"],c:0},
+{q:"“ขุนช้างขุนแผน” เป็นวรรณคดีที่มีลักษณะเด่นด้านใด?",a:["นิทานสัตว์","เรื่องราวชีวิตและความรักของตัวละคร","บทละครตลก","ตำราวิทยาศาสตร์"],c:1},
+{q:"ตัวละครใดเป็นภรรยาของขุนแผน?",a:["นางวันทอง","นางผีเสื้อสมุทร","นางละเวง","นางมัทนา"],c:0},
+{q:"“รามเกียรติ์” มีเค้าเรื่องมาจากมหากาพย์เรื่องใดของอินเดีย?",a:["มหาภารตะ","รามายณะ","อิเหนา","สามก๊ก"],c:1},
+{q:"ใครเป็นตัวละครฝ่ายธรรมะที่เป็นคู่ปรับสำคัญของทศกัณฐ์?",a:["หนุมาน","พระราม","สุครีพ","พิเภก"],c:1},
+{q:"ข้อใดเป็นข้อคิดสำคัญที่พบได้ในวรรณคดีไทยหลายเรื่อง?",a:["การใช้กำลังสำคัญที่สุด","ความซื่อสัตย์และความกตัญญูมีคุณค่า","ไม่ต้องรับผิดชอบการกระทำ","ความร่ำรวยสำคัญกว่าความดี"],c:1},
+{q:"“อิเหนา” จัดเป็นวรรณคดีประเภทใด?",a:["บทละครใน","นิราศ","สุภาษิต","ตำรา"],c:0}
+];
+
+let current=0,score=0,answered=false;
+function startGame(){
+ current=0;score=0;answered=false;
+ document.getElementById("startScreen").classList.add("hidden");
+ document.getElementById("endScreen").classList.add("hidden");
+ document.getElementById("gameScreen").classList.remove("hidden");
+ showQuestion();
+}
+function showQuestion(){
+ answered=false;
+ const x=questions[current];
+ document.getElementById("count").textContent=`ข้อ ${current+1}/${questions.length}`;
+ document.getElementById("score").textContent=`คะแนน ${score}`;
+ document.getElementById("fill").style.width=((current)/questions.length*100)+"%";
+ document.getElementById("question").textContent=x.q;
+ document.getElementById("feedback").textContent="";
+ document.getElementById("nextBtn").classList.add("hidden");
+ const box=document.getElementById("choices");box.innerHTML="";
+ x.a.forEach((text,i)=>{
+   const b=document.createElement("button");b.className="choice";b.textContent=`${String.fromCharCode(65+i)}. ${text}`;
+   b.onclick=()=>answer(i,b);box.appendChild(b);
+ });
+}
+function answer(i,btn){
+ if(answered)return;answered=true;
+ const x=questions[current];
+ document.querySelectorAll(".choice").forEach((b,j)=>{b.disabled=true;if(j===x.c)b.classList.add("correct")});
+ if(i===x.c){score+=10;btn.classList.add("correct");document.getElementById("feedback").textContent="✅ ถูกต้อง! +10 คะแนน";}
+ else{btn.classList.add("wrong");document.getElementById("feedback").textContent=`❌ ยังไม่ถูก คำตอบคือ “${x.a[x.c]}”`;}
+ document.getElementById("score").textContent=`คะแนน ${score}`;
+ document.getElementById("nextBtn").classList.remove("hidden");
+}
+function nextQuestion(){
+ current++;
+ if(current<questions.length)showQuestion();else finish();
+}
+function finish(){
+ document.getElementById("gameScreen").classList.add("hidden");
+ document.getElementById("endScreen").classList.remove("hidden");
+ document.getElementById("finalScore").textContent=`${score}/100 คะแนน`;
+ let t=score>=90?"🏆 ยอดเยี่ยม! คุณคือเซียนวรรณคดีไทย":score>=70?"🌟 ทำได้ดีมาก!":"💪 ลองเล่นอีกครั้งเพื่อเพิ่มคะแนน";
+ document.getElementById("resultText").textContent=t;
+}
+</script>
+</body>
+</html>
